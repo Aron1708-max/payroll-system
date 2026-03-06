@@ -113,8 +113,8 @@ export async function POST(request: NextRequest) {
     const [leave] = await db.insert(leaves).values({
       employeeId: data.employeeId,
       leaveType: data.leaveType,
-      startDate: new Date(data.startDate),
-      endDate: new Date(data.endDate),
+      startDate: data.startDate,
+      endDate: data.endDate,
       days: days.toString(),
       reason: data.reason || null,
     }).returning();

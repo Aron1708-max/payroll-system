@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
 
     const [record] = await db.insert(attendance).values({
       employeeId: data.employeeId,
-      date: new Date(data.date),
+      date: data.date,
       checkIn: data.checkIn || null,
       checkOut: data.checkOut || null,
       status: data.status,

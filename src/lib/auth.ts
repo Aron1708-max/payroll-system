@@ -31,8 +31,8 @@ export async function createRefreshToken(userId: string): Promise<string> {
 
 export async function verifyToken(token: string): Promise<TokenPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
-    return payload as TokenPayload;
+    const { payload } = await jwtVerify<TokenPayload>(token, JWT_SECRET);
+    return payload;
   } catch {
     return null;
   }

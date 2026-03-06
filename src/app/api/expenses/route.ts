@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       category: data.category,
       description: data.description || null,
       amount: data.amount,
-      expenseDate: new Date(data.expenseDate),
+      expenseDate: data.expenseDate,
       vendor: data.vendor || null,
       createdBy: payload.userId,
     }).returning();

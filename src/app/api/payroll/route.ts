@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
       .from(payrollRuns)
       .where(and(
         eq(payrollRuns.companyId, companyId),
-        eq(payrollRuns.payrollMonth, new Date(payrollMonth))
+        eq(payrollRuns.payrollMonth, payrollMonth)
       ));
 
     if (existingRun.length > 0) {
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
 
     const [payrollRun] = await db.insert(payrollRuns).values({
       companyId,
-      payrollMonth: new Date(payrollMonth),
+      payrollMonth,
       totalEmployees: activeEmployees.length,
       totalGross: '0',
       totalDeductions: '0',

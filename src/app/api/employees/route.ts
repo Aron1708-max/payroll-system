@@ -50,7 +50,16 @@ export async function GET(request: NextRequest) {
 
     const offset = (page - 1) * limit;
 
-    let query = db.select({
+    const filters = [eq(employees.companyId, companyId)];
+
+    if (department) {
+      filters.push(eq(employees.department, department));
+    }
+
+    const whereCondition = filters.length > 1 ? and(...filters) : filters[0];
+
+    const [employeesList, totalCount] = await Promise.all([
+      db.select({
         id: employees.id,
         employeeId: employees.employeeId,
         firstName: employees.firstName,
@@ -65,18 +74,14 @@ export async function GET(request: NextRequest) {
         status: employees.status,
       })
         .from(employees)
-        .where(eq(employees.companyId, companyId));
+        .where(whereCondition)
+        .limit(limit)
+        .offset(offset)
+        .orderBy(employees.createdAt),
 
-    if (department) {
-      query = query.where(eq(employees.department, department)) as typeof query;
-    }
-
-    const [employeesList, totalCount] = await Promise.all([
-      query.limit(limit).offset(offset).orderBy(employees.createdAt),
-      
       db.select({ count: count() })
         .from(employees)
-        .where(eq(employees.companyId, companyId)),
+        .where(whereCondition),
     ]);
 
     const activeEmployees = await db.select({ count: count() })
@@ -149,7 +154,7 @@ export async function POST(request: NextRequest) {
       phone: data.phone || null,
       designation: data.designation || null,
       department: data.department || null,
-      joinDate: new Date(data.joinDate),
+      joinDate: data.joinDate,
       salaryType: data.salaryType,
       baseSalary: data.baseSalary,
       bankName: data.bankName || null,
