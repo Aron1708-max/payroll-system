@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, Button, Badge, Modal, ModalFooter, Input, Select } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/auth';
@@ -15,8 +16,23 @@ interface Expense {
 }
 
 export default function ExpensesPage() {
+  const router = useRouter();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          router.push('/');
+        }
+      } catch {
+        router.push('/');
+      }
+    }
+    checkAuth();
+  }, [router]);
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({
     category: 'other',

@@ -28,7 +28,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ leaves: [] });
     }
 
-    const companyId = userCompanies[0].companyId;
+    const activeCompanyId = cookieStore.get('activeCompanyId')?.value;
+    
+    let companyId = userCompanies[0].companyId;
+    
+    if (activeCompanyId) {
+      const isMember = userCompanies.some(c => c.id === activeCompanyId);
+      if (isMember) {
+        companyId = activeCompanyId;
+      }
+    }
 
     const companyEmployees = await db.select({ id: employees.id })
       .from(employees)

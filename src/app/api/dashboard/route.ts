@@ -34,7 +34,16 @@ export async function GET() {
       });
     }
 
-    const companyId = userCompanies[0].companyId;
+    const activeCompanyId = cookieStore.get('activeCompanyId')?.value;
+    
+    let companyId = userCompanies[0].companyId;
+    
+    if (activeCompanyId) {
+      const isMember = userCompanies.some(c => c.id === activeCompanyId);
+      if (isMember) {
+        companyId = activeCompanyId;
+      }
+    }
 
     const [totalCount, activeCount, pendingLeavesResult, payrollResult] = await Promise.all([
       db.select({ count: count() })

@@ -46,7 +46,16 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const companyId = companyIdFromQuery || userCompanies[0].companyId;
+    const activeCompanyId = cookieStore.get('activeCompanyId')?.value;
+    
+    let companyId = companyIdFromQuery || userCompanies[0].companyId;
+    
+    if (activeCompanyId && !companyIdFromQuery) {
+      const isMember = userCompanies.some(c => c.id === activeCompanyId);
+      if (isMember) {
+        companyId = activeCompanyId;
+      }
+    }
 
     const offset = (page - 1) * limit;
 
@@ -142,7 +151,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No company found' }, { status: 400 });
     }
 
-    const companyId = userCompanies[0].companyId;
+    const activeCompanyId = cookieStore.get('activeCompanyId')?.value;
+    
+    let companyId = userCompanies[0].companyId;
+    
+    if (activeCompanyId) {
+      const isMember = userCompanies.some(c => c.id === activeCompanyId);
+      if (isMember) {
+        companyId = activeCompanyId;
+      }
+    }
+
     const data = validation.data;
 
     const [employee] = await db.insert(employees).values({

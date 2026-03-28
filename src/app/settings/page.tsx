@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout';
-import { Card, CardHeader, CardTitle, CardContent, Button, Input, Avatar } from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Button, Input, Avatar, Modal, ModalFooter } from '@/components/ui';
 
 interface CompanyState {
   name: string;
@@ -18,12 +19,36 @@ interface UserState {
 }
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [company, setCompany] = useState<CompanyState | null>(null);
   const [user, setUser] = useState<UserState | null>(null);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          router.push('/');
+        }
+      } catch {
+        router.push('/');
+      }
+    }
+    checkAuth();
+  }, [router]);
+
   const [savingCompany, setSavingCompany] = useState(false);
   const [savingUser, setSavingUser] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchSettings() {
@@ -120,6 +145,46 @@ export default function SettingsPage() {
     }
   };
 
+  const handleChangePassword = async () => {
+    setPasswordError(null);
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New passwords do not match');
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordError('New password must be at least 8 characters');
+      return;
+    }
+
+    setChangingPassword(true);
+
+    try {
+      const res = await fetch('/api/auth/password', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to change password');
+      }
+
+      setShowPasswordModal(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setSuccess('Password changed successfully');
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : 'Failed to change password');
+    } finally {
+      setChangingPassword(false);
+    }
+  };
+
   if (loading || !company || !user) {
     return (
       <DashboardLayout>
@@ -142,6 +207,12 @@ export default function SettingsPage() {
         {error && (
           <div className="p-3 bg-error/10 border border-error/20 rounded-lg text-error text-sm">
             {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="p-3 bg-success/10 border border-success/20 rounded-lg text-success text-sm">
+            {success}
           </div>
         )}
 
@@ -230,21 +301,12 @@ export default function SettingsPage() {
             <CardTitle>Security</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-                <div>
-                  <p className="font-medium text-text-primary">Password</p>
-                  <p className="text-sm text-text-muted">Last changed 30 days ago</p>
-                </div>
-                <Button variant="outline">Change Password</Button>
+            <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+              <div>
+                <p className="font-medium text-text-primary">Password</p>
+                <p className="text-sm text-text-muted">Change your account password</p>
               </div>
-              <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-                <div>
-                  <p className="font-medium text-text-primary">Two-Factor Authentication</p>
-                  <p className="text-sm text-text-muted">Add an extra layer of security</p>
-                </div>
-                <Button variant="outline">Enable</Button>
-              </div>
+              <Button variant="outline" onClick={() => setShowPasswordModal(true)}>Change Password</Button>
             </div>
           </CardContent>
         </Card>
@@ -264,6 +326,41 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Modal isOpen={showPasswordModal} onClose={() => setShowPasswordModal(false)} title="Change Password">
+        <div className="space-y-4">
+          {passwordError && (
+            <div className="p-3 bg-error/10 border border-error/20 rounded-lg text-error text-sm">
+              {passwordError}
+            </div>
+          )}
+          <Input
+            id="currentPassword"
+            type="password"
+            label="Current Password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+          />
+          <Input
+            id="newPassword"
+            type="password"
+            label="New Password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+          <Input
+            id="confirmPassword"
+            type="password"
+            label="Confirm New Password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+          />
+        </div>
+        <ModalFooter>
+          <Button variant="outline" onClick={() => setShowPasswordModal(false)}>Cancel</Button>
+          <Button onClick={handleChangePassword} loading={changingPassword}>Change Password</Button>
+        </ModalFooter>
+      </Modal>
     </DashboardLayout>
   );
 }

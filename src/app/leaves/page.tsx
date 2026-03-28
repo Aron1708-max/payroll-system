@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, Button, Badge, Avatar } from '@/components/ui';
 import { formatDate } from '@/lib/auth';
@@ -20,8 +21,23 @@ interface LeaveRequest {
 }
 
 export default function LeavesPage() {
+  const router = useRouter();
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          router.push('/');
+        }
+      } catch {
+        router.push('/');
+      }
+    }
+    checkAuth();
+  }, [router]);
 
   useEffect(() => {
     fetchLeaves();

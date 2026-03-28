@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout';
-import { Card, Button, Badge, Avatar, Input, Select } from '@/components/ui';
+import { Card, Button, Badge, Avatar, Input, Select, Modal, ModalFooter } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/auth';
 
 interface Employee {
@@ -22,8 +23,28 @@ interface Employee {
 }
 
 export default function EmployeesPage() {
+  const router = useRouter();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; employee: Employee | null }>({
+    isOpen: false,
+    employee: null,
+  });
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          router.push('/');
+        }
+      } catch {
+        router.push('/');
+      }
+    }
+    checkAuth();
+  }, [router]);
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('');
   const [pagination, setPagination] = useState({ page: 1, total: 0, pages: 0 });
@@ -65,6 +86,29 @@ export default function EmployeesPage() {
     active: 'success',
     inactive: 'warning',
     terminated: 'error',
+  };
+
+  const handleDelete = async () => {
+    if (!deleteModal.employee) return;
+    
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/employees/${deleteModal.employee.id}`, {
+        method: 'DELETE',
+      });
+      
+      if (res.ok) {
+        setEmployees(employees.filter(e => e.id !== deleteModal.employee?.id));
+        setDeleteModal({ isOpen: false, employee: null });
+      } else {
+        alert('Failed to delete employee');
+      }
+    } catch (error) {
+      console.error('Failed to delete employee:', error);
+      alert('Failed to delete employee');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -135,6 +179,7 @@ export default function EmployeesPage() {
                     <th className="text-left py-3 px-4 text-xs font-semibold text-text-secondary uppercase">Salary</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-text-secondary uppercase">Status</th>
                     <th className="text-left py-3 px-4 text-xs font-semibold text-text-secondary uppercase">Join Date</th>
+                    <th className="text-left py-3 px-4 text-xs font-semibold text-text-secondary uppercase">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -179,6 +224,18 @@ export default function EmployeesPage() {
                           {formatDate(emp.joinDate)}
                         </span>
                       </td>
+                      <td className="py-3 px-4">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                          onClick={() => setDeleteModal({ isOpen: true, employee: emp })}
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -212,6 +269,29 @@ export default function EmployeesPage() {
             </div>
           )}
         </Card>
+
+        <Modal
+          isOpen={deleteModal.isOpen}
+          onClose={() => setDeleteModal({ isOpen: false, employee: null })}
+          title="Remove Employee"
+          description={`Are you sure you want to remove ${deleteModal.employee?.firstName} ${deleteModal.employee?.lastName}? This action cannot be undone.`}
+        >
+          <ModalFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteModal({ isOpen: false, employee: null })}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              {deleting ? 'Removing...' : 'Remove Employee'}
+            </Button>
+          </ModalFooter>
+        </Modal>
       </div>
     </DashboardLayout>
   );

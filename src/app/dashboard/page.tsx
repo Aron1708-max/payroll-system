@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, Badge, Avatar } from '@/components/ui';
 import { formatCurrency, formatDate } from '@/lib/auth';
@@ -33,6 +34,7 @@ interface UpcomingLeave {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const [stats, setStats] = useState<DashboardStats>({
     totalEmployees: 0,
     activeEmployees: 0,
@@ -42,6 +44,20 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [recentEmployees, setRecentEmployees] = useState<RecentEmployee[]>([]);
   const [upcomingLeaves, setUpcomingLeaves] = useState<UpcomingLeave[]>([]);
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          router.push('/');
+        }
+      } catch {
+        router.push('/');
+      }
+    }
+    checkAuth();
+  }, [router]);
 
   useEffect(() => {
     async function fetchDashboard() {

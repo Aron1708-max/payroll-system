@@ -1,14 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout';
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Select } from '@/components/ui';
+import { generateUUID } from '@/lib/utils';
 
 export default function NewEmployeePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          router.push('/');
+        }
+      } catch {
+        router.push('/');
+      }
+    }
+    checkAuth();
+  }, [router]);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
     employeeId: '',
@@ -88,10 +103,21 @@ export default function NewEmployeePage() {
                   id="employeeId"
                   name="employeeId"
                   label="Employee ID"
-                  placeholder="EMP001"
+                  placeholder="Enter or generate UUID"
                   value={formData.employeeId}
                   onChange={handleChange}
                   required
+                  action={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setFormData(prev => ({ ...prev, employeeId: generateUUID() }))}
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                    </Button>
+                  }
                 />
                 <Input
                   id="email"

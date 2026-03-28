@@ -28,7 +28,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ expenses: [] });
     }
 
-    const companyId = userCompanies[0].companyId;
+    const activeCompanyId = cookieStore.get('activeCompanyId')?.value;
+    
+    let companyId = userCompanies[0].companyId;
+    
+    if (activeCompanyId) {
+      const isMember = userCompanies.some(c => c.id === activeCompanyId);
+      if (isMember) {
+        companyId = activeCompanyId;
+      }
+    }
 
     const expensesList = await db.select()
       .from(expenses)
@@ -75,7 +84,17 @@ export async function POST(request: NextRequest) {
     }
 
     const data = validation.data;
-    const companyId = userCompanies[0].companyId;
+    
+    const activeCompanyId = cookieStore.get('activeCompanyId')?.value;
+    
+    let companyId = userCompanies[0].companyId;
+    
+    if (activeCompanyId) {
+      const isMember = userCompanies.some(c => c.id === activeCompanyId);
+      if (isMember) {
+        companyId = activeCompanyId;
+      }
+    }
 
     const [expense] = await db.insert(expenses).values({
       companyId,

@@ -27,7 +27,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ payrollRuns: [] });
     }
 
-    const companyId = userCompanies[0].companyId;
+    const activeCompanyId = cookieStore.get('activeCompanyId')?.value;
+    
+    let companyId = userCompanies[0].companyId;
+    
+    if (activeCompanyId) {
+      const isMember = userCompanies.some(c => c.id === activeCompanyId);
+      if (isMember) {
+        companyId = activeCompanyId;
+      }
+    }
 
     const payrollRunsList = await db.select()
       .from(payrollRuns)
@@ -62,6 +71,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Payroll month is required' }, { status: 400 });
     }
 
+    const payrollDate = payrollMonth + '-01';
+    const validDate = new Date(payrollDate);
+    if (isNaN(validDate.getTime())) {
+      return NextResponse.json({ error: 'Invalid payroll month format' }, { status: 400 });
+    }
+
     const userCompanies = await db.select()
       .from(companyUsers)
       .where(eq(companyUsers.userId, payload.userId));
@@ -70,13 +85,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No company found' }, { status: 400 });
     }
 
-    const companyId = userCompanies[0].companyId;
+    const activeCompanyId = cookieStore.get('activeCompanyId')?.value;
+    
+    let companyId = userCompanies[0].companyId;
+    
+    if (activeCompanyId) {
+      const isMember = userCompanies.some(c => c.id === activeCompanyId);
+      if (isMember) {
+        companyId = activeCompanyId;
+      }
+    }
 
     const existingRun = await db.select()
       .from(payrollRuns)
       .where(and(
         eq(payrollRuns.companyId, companyId),
-        eq(payrollRuns.payrollMonth, payrollMonth)
+        eq(payrollRuns.payrollMonth, payrollDate)
       ));
 
     if (existingRun.length > 0) {
@@ -95,7 +119,7 @@ export async function POST(request: NextRequest) {
 
     const [payrollRun] = await db.insert(payrollRuns).values({
       companyId,
-      payrollMonth,
+      payrollMonth: payrollDate,
       totalEmployees: activeEmployees.length,
       totalGross: '0',
       totalDeductions: '0',

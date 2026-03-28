@@ -1,6 +1,11 @@
 import bcrypt from 'bcryptjs';
+import { v4 as uuidv4 } from 'uuid';
 
 const SALT_ROUNDS = 12;
+
+export function generateUUID(): string {
+  return uuidv4();
+}
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, SALT_ROUNDS);
