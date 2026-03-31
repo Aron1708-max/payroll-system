@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout';
-import { Card, CardHeader, CardTitle, CardContent, Button, Badge, Avatar } from '@/components/ui';
+import { Card, CardHeader, CardTitle, CardContent, Button, Badge, Avatar, Modal, ModalFooter, Input, Select } from '@/components/ui';
 import { formatDate } from '@/lib/auth';
 
 interface LeaveRequest {
@@ -24,6 +24,15 @@ export default function LeavesPage() {
   const router = useRouter();
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [employees, setEmployees] = useState<{ id: string; firstName: string; lastName: string }[]>([]);
+  const [showModal, setShowModal] = useState(false);
+  const [formData, setFormData] = useState({
+    employeeId: '',
+    leaveType: 'sick',
+    startDate: '',
+    endDate: '',
+    reason: '',
+  });
 
   useEffect(() => {
     async function checkAuth() {
@@ -41,7 +50,20 @@ export default function LeavesPage() {
 
   useEffect(() => {
     fetchLeaves();
+    fetchEmployees();
   }, []);
+
+  const fetchEmployees = async () => {
+    try {
+      const res = await fetch('/api/employees?limit=1000');
+      if (res.ok) {
+        const data = await res.json();
+        setEmployees(data.employees || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch employees:', error);
+    }
+  };
 
   const fetchLeaves = async () => {
     try {
@@ -73,6 +95,24 @@ export default function LeavesPage() {
     }
   };
 
+  const handleSubmit = async () => {
+    try {
+      const res = await fetch('/api/leaves', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      if (res.ok) {
+        setShowModal(false);
+        setFormData({ employeeId: '', leaveType: 'sick', startDate: '', endDate: '', reason: '' });
+        fetchLeaves();
+      }
+    } catch (error) {
+      console.error('Failed to create leave:', error);
+    }
+  };
+
   const statusColors: Record<string, 'success' | 'warning' | 'error'> = {
     pending: 'warning',
     approved: 'success',
@@ -92,8 +132,18 @@ export default function LeavesPage() {
     <DashboardLayout companyName="Acme Corp" userName="John Doe">
       <div className="space-y-6">
         <div className="animate-slideUp">
-          <h1 className="font-display text-3xl font-semibold text-text-primary">Leave Requests</h1>
-          <p className="text-text-secondary mt-1">Manage employee leave requests</p>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="font-display text-3xl font-semibold text-text-primary">Leave Requests</h1>
+              <p className="text-text-secondary mt-1">Manage employee leave requests</p>
+            </div>
+            <Button onClick={() => setShowModal(true)}>
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              Add Leave Request
+            </Button>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-4 gap-4 animate-slideUp stagger-1">
@@ -179,6 +229,61 @@ export default function LeavesPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="Add Leave Request">
+        <div className="space-y-4">
+          <Select
+            id="employeeId"
+            label="Employee"
+            options={[
+              { value: '', label: 'Select Employee' },
+              ...employees.map(emp => ({
+                value: emp.id,
+                label: `${emp.firstName} ${emp.lastName}`
+              }))
+            ]}
+            value={formData.employeeId}
+            onChange={(e) => setFormData(prev => ({ ...prev, employeeId: e.target.value }))}
+          />
+          <Select
+            id="leaveType"
+            label="Leave Type"
+            options={[
+              { value: 'sick', label: 'Sick Leave' },
+              { value: 'casual', label: 'Casual Leave' },
+              { value: 'annual', label: 'Annual Leave' },
+              { value: 'unpaid', label: 'Unpaid Leave' },
+            ]}
+            value={formData.leaveType}
+            onChange={(e) => setFormData(prev => ({ ...prev, leaveType: e.target.value }))}
+          />
+          <Input
+            id="startDate"
+            type="date"
+            label="Start Date"
+            value={formData.startDate}
+            onChange={(e) => setFormData(prev => ({ ...prev, startDate: e.target.value }))}
+          />
+          <Input
+            id="endDate"
+            type="date"
+            label="End Date"
+            value={formData.endDate}
+            onChange={(e) => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
+          />
+          <Input
+            id="reason"
+            label="Reason"
+            placeholder="Enter reason for leave"
+            value={formData.reason}
+            onChange={(e) => setFormData(prev => ({ ...prev, reason: e.target.value }))}
+          />
+        </div>
+        <ModalFooter>
+          <Button variant="outline" onClick={() => setShowModal(false)}>Cancel</Button>
+          <Button onClick={handleSubmit}>Save</Button>
+        </ModalFooter>
+      </Modal>
     </DashboardLayout>
   );
 }
